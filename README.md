@@ -1,38 +1,6 @@
 # Sub-Gaussian-Stable-Spatial-Model
 R implementations and computational tools for Sub-Gaussian Stable Spatial Models, including general nesting structures, Monte Carlo EM estimation, Bayesian disease mapping and Elastic-Net regularization.
 
----
-title: "🌍 Sub-Gaussian Stable Spatial Modelling"
-subtitle: "General Nesting Structures, EM Estimation and Regularization"
-author: "Solym M. Manou-Abi, Nicodème Atchade, Marie Claire Ayecoro and Penouel Kpatinvo"
-date: "`r Sys.Date()`"
-output:
-  html_document:
-    toc: true
-    toc_depth: 3
-    toc_float:
-      collapsed: false
-      smooth_scroll: true
-    number_sections: false
-    theme: flatly
-    highlight: tango
-    code_folding: show
-    df_print: paged
-    self_contained: true
----
-
-```{r setup, include=FALSE}
-knitr::opts_chunk$set(
-  echo = TRUE,
-  warning = FALSE,
-  message = FALSE,
-  fig.align = "center",
-  out.width = "90%"
-)
-```
-
-<div align="center">
-
 # 🌍 Sub-Gaussian Stable Spatial Modelling
 
 ### General Nesting Structures, EM Estimation and Regularization
