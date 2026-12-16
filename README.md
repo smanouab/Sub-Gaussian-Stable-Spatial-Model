@@ -213,9 +213,9 @@ If you use this repository in your research, please cite the associated paper:
              Atchade, Nicodème and
              Ayecoro, Marie Claire and
              Kpatinvo, Penouel},
-  journal = {Spatial Statistics},
+  journal = {Preprint Submitted to Spatial Statistics},
   year    = {2026},
-  note    = {Manuscript}
+  note    = {Manuscript Preprint}
 }
 ```
 
