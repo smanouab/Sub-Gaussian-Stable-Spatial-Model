@@ -1,240 +1,54 @@
-# Sub-Gaussian-Stable-Spatial-Model
-R implementations and computational tools for Sub-Gaussian Stable Spatial Models, including general nesting structures, Monte Carlo EM estimation, Bayesian disease mapping and Elastic-Net regularization.
+# SGSspatial
 
-# 🌍 Sub-Gaussian Stable Spatial Modelling
+Spatial econometric models with sub-Gaussian alpha-stable errors, for
+heavy-tailed data observed on a fixed set of spatial units over several
+replications or periods, and for disease counts.
 
-### General Nesting Structures, EM Estimation and Regularization
+## Main features
 
-**A unified framework for heavy-tailed spatial modelling and inference**
+* `make_data()` and `fit_model()`: Monte Carlo ECM estimation of the general
+  nesting spatial model and of its special cases (SAR, SEM, SDM, SDEM, SAC),
+  with replication-specific effects, the corresponding Gaussian fit and
+  standard errors.
+* `summary_table()`, `lr_test()`, `test_gaussian()`: model comparison,
+  likelihood ratio tests between nested specifications and test of the
+  Gaussian model.
+* `effects_sgs()`, `effects_se()`: direct, indirect and total effects with
+  delta-method standard errors.
+* `bsgs_en()`: Bayesian SAR and SDM models with stable random effects and an
+  Elastic Net prior, for continuous responses and Poisson counts; `summ()`,
+  `waic_pois()` and `rhat()` summarise the output.
+* `sim_panel()`: simulation of panels; data sets `covid_panels` and
+  `mayotte`.
 
-[![R](https://img.shields.io/badge/R-4.0%2B-276DC3?logo=r)](https://www.r-project.org/)
-[![Statistics](https://img.shields.io/badge/Field-Spatial%20Statistics-2E8B57)]()
-[![Method](https://img.shields.io/badge/Method-Monte%20Carlo%20EM-blueviolet)]()
-[![Status](https://img.shields.io/badge/Status-Research%20Project-orange)]()
-[![License](https://img.shields.io/badge/License-To%20be%20specified-lightgrey)]()
+## Installation
 
-</div>
-
----
-
-## 📖 About the project
-
-Gaussian spatial autoregressive models may be inadequate when spatial data exhibit heavy-tailed behaviour, extreme observations and substantial variability.
-
-This project introduces a general family of **Sub-Gaussian Stable (SGS) spatial models**, providing a flexible alternative to classical Gaussian spatial specifications.
-
-The proposed framework combines:
-
-- 🧩 General nesting structures for spatial econometric models.
-- ⚙️ Monte Carlo Expectation-Conditional Maximisation (MCEM) estimation.
-- 📊 Bayesian spatial models for disease mapping.
-- 🎯 Elastic-Net regularization for direct and spillover effects.
-- 🔬 Reproducible simulation studies and real-data applications.
-
-The framework accommodates heavy-tailed spatial dependence while retaining a unified statistical structure.
-
-## 🧩 Main methodological contributions
-
-### 1. General SGS spatial nesting structure
-
-We develop a general spatial specification based on Sub-Gaussian Stable innovations, encompassing several classical spatial econometric models:
-
-| Model | Description |
-|:---|:---|
-| SAR | Spatial Autoregressive Model |
-| SEM | Spatial Error Model |
-| SDM | Spatial Durbin Model |
-| SDEM | Spatial Durbin Error Model |
-| SAC | Spatial Autoregressive Combined Model |
-
-### 2. ⚙️ Monte Carlo EM estimation
-
-We develop a Monte Carlo Expectation-Conditional Maximisation algorithm for parameter estimation.
-
-The proposed computational strategy features:
-
-- A latent-variable representation of Sub-Gaussian Stable distributions.
-- A one-dimensional importance sampling procedure in the expectation step.
-- Estimation with replication-specific covariates.
-- Accommodation of location-specific effects.
-
-### 3. 🏥 Bayesian spatial disease mapping
-
-We extend the SGS framework to Bayesian Poisson spatial models, including:
-
-- Bayesian Poisson SAR models.
-- Bayesian Poisson Spatial Durbin models.
-- Sub-Gaussian Stable spatial random effects.
-- Elastic-Net priors for direct and spillover coefficients.
-- Metropolis-within-Gibbs posterior sampling.
-
-### 4. 🎯 Regularization
-
-Elastic-Net priors provide a flexible approach to regularizing spatial regression coefficients, accounting for both variable selection and coefficient shrinkage.
-
-## 🧪 Simulation studies
-
-Monte Carlo experiments investigate:
-
-- Parameter estimation accuracy.
-- Finite-sample performance.
-- Robustness under heavy-tailed distributions.
-- Comparison with Gaussian maximum likelihood estimation.
-- Sensitivity to the stability index.
-
-The experiments illustrate the benefits of the SGS specification when Gaussian assumptions are inadequate.
-
-## 🌐 Empirical applications
-
-The proposed methodology is illustrated through several spatial datasets.
-
-### 📈 Spatial panel data
-
-- 🌍 COVID-19 incidence across Africa.
-- 🇪🇺 COVID-19 incidence across Europe.
-- 🌎 COVID-19 incidence across the Americas.
-- 🇺🇸 Output growth across the United States.
-
-The estimated stability indices range between **1.75 and 1.85**, indicating substantial departures from Gaussian behaviour.
-
-### 🏥 Bayesian disease mapping
-
-- 🏴 Scottish lip cancer data.
-- 🇫🇷 Infectious disease counts across the 17 communes of Mayotte.
-
-For these disease mapping applications, the stability index is not identifiable. Nevertheless, the resulting Bayesian risk classifications remain robust to the assumed tail index.
-
-## 📂 Repository structure
-
-```text
-sub-gaussian-stable-spatial-model/
-│
-├── R/
-│   ├── spatial_models.R
-│   ├── em_estimation.R
-│   ├── bayesian_estimation.R
-│   └── elastic_net.R
-│
-├── data/
-│   ├── raw/
-│   └── processed/
-│
-├── simulations/
-│   ├── data_generation.R
-│   ├── estimation_experiments.R
-│   └── performance_comparison.R
-│
-├── applications/
-│   ├── covid19/
-│   ├── us_growth/
-│   ├── scottish_lip_cancer/
-│   └── mayotte/
-│
-├── results/
-│   ├── tables/
-│   └── figures/
-│
-├── README.Rmd
-├── README.md
-├── CITATION.cff
-└── LICENSE
+```r
+install.packages("SGSspatial")
 ```
 
-## 🚀 Getting started
+## Example
 
-### Requirements
+```r
+library(SGSspatial)
 
-The computational framework is primarily developed in R.
+# Simulated panel: 25 units on a grid, 16 periods, alpha = 1.5
+s <- sim_panel("SDM", alpha = 1.5, k = 5, m = 16, seed = 2026)
 
-Install R from:
+# Reduced numbers of draws, for a quick illustration
+ctrl <- sgs_control(K_em = 500, K_lik = 4000, K_se = 20000,
+                    min_iter = 20, max_iter = 60)
+fit <- fit_model(s$dat, "SDM", seed = 1, control = ctrl)
 
-https://cran.r-project.org/
-
-### Installation
-
-Clone the repository:
-
-```bash
-git clone https://github.com/smanouab/sub-gaussian-stable-spatial-model.git
-cd sub-gaussian-stable-spatial-model
+fit$se                       # estimates and standard errors
+test_gaussian(fit)           # test of alpha = 2
+effects_se(fit, s$dat$W)     # direct, indirect and total effects
 ```
 
-Load the project in R or RStudio.
+See `vignette("SGSspatial")` for a complete walk-through.
 
-### Reproducibility
+## Reference
 
-The scripts will provide the necessary procedures for:
-
-1. Generating Sub-Gaussian Stable spatial data.
-2. Fitting general nested SGS spatial models.
-3. Performing Monte Carlo EM estimation.
-4. Running Bayesian spatial disease mapping.
-5. Evaluating regularization and predictive performance.
-
-*Detailed usage instructions and reproducible examples will be added as the software implementation is finalized.*
-
-## 👥 Authors and affiliations
-
-**Solym M. Manou-Abi**<sup>a,c,*</sup>  
-School of Engineering ENSAR, Laboratoire de Mathématiques et Applications, UMR CNRS 7348, Université de Poitiers, France.
-
-**Nicodème Atchade**<sup>b,c,d</sup>  
-National Higher School of Mathematical Engineering and Modeling, University of Abomey-Calavi, Benin.
-
-**Marie Claire Ayecoro**<sup>b,c</sup>  
-National Higher School of Mathematical Engineering and Modeling, University of Abomey-Calavi, Benin.
-
-**Penouel Kpatinvo**<sup>b,c</sup>  
-National Higher School of Mathematical Engineering and Modeling, University of Abomey-Calavi, Benin.
-
-<sup>a</sup> Université de Poitiers, France.  
-<sup>b</sup> University of Abomey-Calavi, Benin.  
-<sup>c</sup> Diasporeines Africa, France.  
-<sup>d</sup> International Chair in Mathematical Physics and Applications (ICMPA, UNESCO Chair), University of Abomey-Calavi, Benin.
-
-## 📚 Associated research paper
-
-**Sub-Gaussian Stable Spatial Modelling: General Nesting Structures, EM Estimation and Regularization**
-
-Solym M. Manou-Abi, Nicodème Atchade, Marie Claire Ayecoro and Penouel Kpatinvo.
-
-*Spatial Statistics* — manuscript prepared for submission.
-
-## 📖 Citation
-
-If you use this repository in your research, please cite the associated paper:
-
-```bibtex
-@article{manouabi_subgaussian_spatial,
-  title   = {Sub-Gaussian Stable Spatial Modelling:
-             General Nesting Structures, EM Estimation
-             and Regularization},
-  author  = {Manou-Abi, Solym M. and
-             Atchade, Nicodème and
-             Ayecoro, Marie Claire and
-             Kpatinvo, Penouel},
-  journal = {Preprint Submitted to Spatial Statistics},
-  year    = {2026},
-  note    = {Manuscript Preprint}
-}
-```
-
-## 📜 License
-
-The license will be specified before the public release of the software.
-
-## 🤝 Acknowledgements
-
-We acknowledge the contributions of all collaborators involved in the development of this research and the institutions supporting this work.
-
----
-
-<div align="center">
-
-### ⭐ Advancing spatial statistics beyond Gaussian assumptions
-
-**Heavy tails • Spatial dependence • Bayesian inference • Computational statistics**
-
-*© 2026 — Sub-Gaussian Stable Spatial Modelling Research Project*
-
-</div>
+Manou-Abi, S. M., Atchade, N., Ayecoro, M. C. and Kpatinvo, P. (2026).
+Sub-Gaussian stable spatial modelling: general nesting structures, EM
+estimation and regularization. Preprint.

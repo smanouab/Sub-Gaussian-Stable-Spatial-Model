@@ -1,0 +1,206 @@
+---
+title: "Sub-Gaussian stable spatial models"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Sub-Gaussian stable spatial models}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>",
+                      fig.width = 7, fig.height = 4)
+```
+
+**SGSspatial** fits spatial econometric models whose errors follow a
+sub-Gaussian $\alpha$-stable distribution, which allows for heavy tails
+and for replications (or periods) that are much more dispersed than
+others. This vignette goes through the three parts of the package:
+likelihood-based estimation on simulated data, an application to a panel
+of COVID-19 incidence, and Bayesian disease mapping.
+
+```{r}
+library(SGSspatial)
+```
+
+## The model
+
+The data are $m$ replications $y_1, \dots, y_m$ of a variable observed on
+the same $n$ spatial units, for instance the periods of a panel. The
+general nesting spatial (GNS) model is
+
+$$y_j = \rho W y_j + X_j \beta + W X_j \gamma + u_j, \qquad
+  u_j = \lambda W u_j + \mu_j 1 + \sqrt{S_j}\,\varepsilon_j,$$
+
+where $W$ is a row-standardised spatial weight matrix,
+$\varepsilon_j \sim N(0, \sigma^2 I_n)$ and the $S_j$ are independent
+positive stable variables with index $\alpha/2$. The errors of a
+replication are then jointly sub-Gaussian $\alpha$-stable; $\alpha = 2$
+gives the Gaussian model. Setting some of $\gamma$, $\rho$ and $\lambda$
+to zero gives the classical specifications:
+
+```{r}
+t(sapply(SPECS, identity))
+```
+
+The effects $\mu_j$ are specific to each replication (`tfe = TRUE` in
+`make_data()`, the default) or reduced to a common intercept
+(`tfe = FALSE`).
+
+## Estimation on simulated data
+
+`sim_panel()` simulates a panel on a square grid. Here the data follow a
+spatial Durbin model with $\alpha = 1.5$ on a $5 \times 5$ grid observed
+16 times.
+
+```{r simulate}
+s <- sim_panel("SDM", alpha = 1.5, k = 5, m = 16, seed = 2026)
+dim(s$dat$Y)
+s$truth
+```
+
+`fit_model()` runs the Monte Carlo ECM algorithm, fits the corresponding
+Gaussian model and computes standard errors. The default tuning constants
+of `sgs_control()` are those of the reference paper; the smaller numbers
+of draws used below keep this vignette fast, at the price of noisier
+estimates and standard errors.
+
+```{r fit}
+ctrl <- sgs_control(K_em = 500, K_lik = 4000, K_se = 20000,
+                    min_iter = 20, max_iter = 60)
+fits <- lapply(c(SAR = "SAR", SDM = "SDM", GNS = "GNS"), function(name)
+  fit_model(s$dat, name, seed = 1, control = ctrl))
+round(summary_table(fits), 3)
+```
+
+The estimates of the spatial Durbin model, with their standard errors
+(the variance is reported on the log scale):
+
+```{r estimates}
+round(fits$SDM$se, 3)
+```
+
+### Tests
+
+Nested specifications are compared with likelihood ratio tests. The same
+seed and the same numbers of draws must be used for the two fits, so that
+the simulated likelihoods are comparable.
+
+```{r tests}
+lr_test(fits$SAR, fits$SDM)
+lr_test(fits$SDM, fits$GNS)
+```
+
+The Gaussian model is tested against the sub-Gaussian stable model with
+`test_gaussian()`. Since $\alpha = 2$ is on the boundary of the parameter
+space, the statistic is compared with a mixture of a point mass at zero
+and a chi-squared distribution with one degree of freedom.
+
+```{r gaussian}
+test_gaussian(fits$SDM)
+```
+
+### Effects
+
+With a spatial lag of the response, a change in a covariate of one unit
+affects all units. `effects_sgs()` computes the direct, indirect
+(spillover) and total effects, and `effects_se()` their standard errors by
+the delta method.
+
+```{r effects}
+effects_se(fits$SDM, s$dat$W)
+```
+
+### Mixing variables
+
+The posterior median of $S_j$ shows which replications have unusually
+dispersed errors. Here they can be compared with the simulated values.
+
+```{r mixing}
+plot(s$S, fits$SDM$postS[, "S_med"], log = "xy",
+     xlab = "Simulated mixing variable", ylab = "Posterior median")
+abline(0, 1, lty = 2)
+```
+
+## A panel of COVID-19 incidence
+
+`covid_panels` contains monthly COVID-19 incidence (log scale) from April
+2020 to March 2022 for three groups of countries, with three standardised
+covariates and contiguity weights. The model below has period-specific
+effects.
+
+```{r covid}
+d <- covid_panels$Europe
+dat <- make_data(d$Y, d$X, d$W, tfe = TRUE)
+c(countries = dat$n, months = dat$m)
+
+fits_eu <- lapply(c(SAR = "SAR", SEM = "SEM", SDM = "SDM"), function(name)
+  fit_model(dat, name, seed = 1, control = ctrl))
+round(summary_table(fits_eu)[, c("rho", "lambda", "alpha", "LR",
+                                 "AIC_SGS", "AIC_Gauss")], 3)
+round(fits_eu$SAR$se, 3)
+```
+
+The months with the largest posterior medians of the mixing variable are
+those in which incidence was most heterogeneous across countries, beyond
+what the Gaussian model allows:
+
+```{r covid-mixing}
+S_med <- fits_eu$SAR$postS[, "S_med"]
+plot(S_med, type = "b", pch = 19, xaxt = "n", xlab = "",
+     ylab = "Posterior median of the mixing variable")
+axis(1, at = seq(1, 24, by = 3), labels = d$periods[seq(1, 24, by = 3)])
+abline(h = 1, lty = 3)
+```
+
+## Bayesian disease mapping
+
+For counts of cases $y_i$ with expected counts $E_i$, `bsgs_en()` fits a
+Poisson model whose log relative risks follow a spatial autoregressive or
+spatial Durbin model with a stable mixing variable, with an Elastic Net
+prior on the coefficients. With a single replication the data carry very
+little information about $\alpha$, which is therefore fixed; the analysis
+can be repeated for several values.
+
+The example uses the counts of dengue cases in the 17 communes of Mayotte.
+The chains are short, again to keep the vignette fast.
+
+```{r mayotte}
+m <- mayotte$data
+E <- m$population * sum(m$dengue) / sum(m$population)
+X <- scale(as.matrix(m[, mayotte$covariates$dengue]))
+
+run <- function(alpha, seed) {
+  set.seed(seed)
+  bsgs_en(matrix(0, nrow(m), 1), X, mayotte$W, sdm = FALSE,
+          pois = list(y = m$dengue, E = E), alpha_fixed = alpha,
+          niter = 4000, burn = 1000, thin = 5, verbose = 0)
+}
+chains <- lapply(1:2, function(seed) run(1.6, seed))
+round(rhat(lapply(chains, function(f) f$par)), 3)
+summ(chains[[1]], colnames(X))
+```
+
+Relative risks and probabilities that they exceed 1:
+
+```{r risks}
+eta <- do.call(rbind, lapply(chains, function(f) f$eta))
+data.frame(commune = m$commune, cases = m$dengue, expected = round(E, 1),
+           RR = round(colMeans(exp(eta)), 2),
+           P_excess = round(colMeans(eta > 0), 2))
+```
+
+The classification of the communes can be compared across values of
+$\alpha$, together with the WAIC:
+
+```{r alpha}
+alt <- lapply(c("1.2" = 1.2, "1.6" = 1.6, "2" = 2), run, seed = 11)
+sapply(alt, function(f) c(waic_pois(f, m$dengue, E),
+                          high_risk = sum(colMeans(f$eta > 0) > 0.8)))
+```
+
+## Reference
+
+Manou-Abi, S. M., Atchade, N., Ayecoro, M. C. and Kpatinvo, P. (2026).
+Sub-Gaussian stable spatial modelling: general nesting structures, EM
+estimation and regularization. Preprint.

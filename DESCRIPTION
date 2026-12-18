@@ -1,0 +1,38 @@
+Package: SGSspatial
+Type: Package
+Title: Sub-Gaussian Stable Spatial Models
+Version: 0.1.0
+Authors@R: c(
+    person("Solym M.", "Manou-Abi",
+           email = "solym.manou.abi@univ-poitiers.fr", role = c("aut", "cre")),
+    person("Nicodème", "Atchade", role = "aut"),
+    person("Marie Claire", "Ayecoro", role = "aut"),
+    person("Penouel", "Kpatinvo", role = "aut"))
+Description: Spatial econometric models with sub-Gaussian alpha-stable
+    errors, for heavy-tailed data observed on a fixed set of spatial units
+    over several replications or periods. The general nesting spatial model
+    and its special cases (spatial autoregressive, spatial error, spatial
+    Durbin, spatial Durbin error and spatial autoregressive combined models)
+    are estimated by a Monte Carlo expectation-conditional maximisation
+    algorithm, with replication-specific effects, standard errors, direct
+    and indirect effects and likelihood ratio tests, including a test of the
+    Gaussian model. For disease counts, Bayesian spatial autoregressive and
+    spatial Durbin models with stable random effects and an Elastic Net
+    prior are fitted by a Metropolis-within-Gibbs sampler.
+License: GPL-3
+Encoding: UTF-8
+LazyData: true
+LazyDataCompression: xz
+Depends: R (>= 3.5.0)
+Imports: stabledist, stats, utils
+Suggests: knitr, rmarkdown, testthat (>= 3.0.0)
+VignetteBuilder: knitr
+Config/testthat/edition: 3
+RoxygenNote: 7.3.1
+NeedsCompilation: no
+Packaged: 2026-12-18 08:44:35 UTC; root
+Author: Solym M. Manou-Abi [aut, cre],
+  Nicodème Atchade [aut],
+  Marie Claire Ayecoro [aut],
+  Penouel Kpatinvo [aut]
+Maintainer: Solym M. Manou-Abi <solym.manou.abi@univ-poitiers.fr>
